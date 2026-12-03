@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Industry Badge Settings</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(145deg, #0f1b2d 0%, #1a2f4a 100%);
+      color: #d4e4f7;
+      width: 340px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 16px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .header-icon { width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .header-icon img { width: 28px; height: 28px; display: block; }
+    .header-text { flex: 1; }
+    .header-title { font-size: 13px; font-weight: 700; color: #d4e4f7; }
+    .header-sub { font-size: 10px; color: #6a8baa; margin-top: 1px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #34c759; box-shadow: 0 0 6px rgba(52,199,89,0.7); flex-shrink: 0; }
+
+    /* ── Tab bar ── */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .tab {
+      flex: 1; padding: 9px 0; text-align: center;
+      font-size: 11.5px; font-weight: 600; color: #6a8baa;
+      cursor: pointer; border: none; background: none;
+      font-family: inherit; transition: color 0.15s;
+      border-bottom: 2px solid transparent;
+    }
+    .tab:hover { color: #a0bcd8; }
+    .tab.active { color: #d4e4f7; border-bottom-color: #3b82d4; }
+
+    /* ── Tab panels ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Master toggle row ── */
+    .master-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 16px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .master-label { font-size: 11.5px; font-weight: 600; color: #a0bcd8; }
+    .toggle-wrap { position: relative; display: inline-block; width: 42px; height: 24px; }
+    .toggle-wrap input { opacity: 0; width: 0; height: 0; }
+    .toggle-track { position: absolute; inset: 0; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.15); border-radius: 24px; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+    .toggle-track::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #6a8baa; transition: transform 0.2s, background 0.2s; }
+    .toggle-wrap input:checked + .toggle-track { background: rgba(10,102,194,0.65); border-color: rgba(10,102,194,0.8); }
+    .toggle-wrap input:checked + .toggle-track::after { transform: translateX(18px); background: #fff; }
+
+    /* ── Legend ── */
+    .legend { display: flex; gap: 14px; padding: 8px 16px 10px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: #4d6b87; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .legend-dot--off { background: #3d5a73; }
+    .legend-dot--target { background: #34c759; }
+    .legend-dot--blocked { background: #ff5a56; }
+
+    /* ── Tags ── */
+    .section { padding: 11px 16px 8px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .section-label--target { color: #6ee89a; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; cursor: pointer; user-select: none; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #7a99b8; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+    .tag:hover { background: rgba(255,255,255,0.11); color: #a0bcd8; }
+    .tag[data-state="target"] { background: rgba(19,115,51,0.25); border-color: rgba(52,199,89,0.5); color: #6ee89a; }
+    .tag[data-state="blocked"] { background: rgba(197,34,31,0.22); border-color: rgba(255,90,86,0.5); color: #ff8f8d; }
+    .tag-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0; transition: opacity 0.15s; }
+    .tag[data-state="target"] .tag-dot, .tag[data-state="blocked"] .tag-dot { opacity: 1; }
+    .custom-row { display: flex; gap: 6px; margin-top: 8px; }
+    .custom-input { flex: 1; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.10); border-radius: 7px; padding: 5px 9px; font-size: 11.5px; color: #c8ddf0; font-family: inherit; outline: none; transition: border-color 0.15s; }
+    .custom-input::placeholder { color: #3d5a73; }
+    .custom-input:focus { border-color: rgba(10,102,194,0.5); }
+    .custom-add { padding: 5px 11px; background: rgba(10,102,194,0.4); border: 1px solid rgba(10,102,194,0.55); border-radius: 7px; color: #90c8f0; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+    .custom-add:hover { background: rgba(10,102,194,0.6); }
+
+    /* ── Save footer ── */
+    .footer { padding: 10px 16px 13px; display: flex; align-items: center; gap: 10px; }
+    #btn-save { flex: 1; padding: 8px 0; background: rgba(10,102,194,0.70); border: 1px solid rgba(10,102,194,0.85); border-radius: 8px; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+    #btn-save:hover { background: rgba(10,102,194,0.90); }
+    #btn-save:active { opacity: 0.8; }
+    #save-status { font-size: 11px; color: #34c759; min-width: 52px; opacity: 0; transition: opacity 0.2s; }
+    #save-status.visible { opacity: 1; }
+
+    /* ── Data panel ── */
+    .data-panel { padding: 14px 16px; }
+    .data-stat {
+      display: flex; align-items: baseline; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .data-stat-num { font-size: 28px; font-weight: 700; color: #3b82d4; line-height: 1; }
+    .data-stat-label { font-size: 11.5px; color: #6a8baa; }
+    .btn-row { display: flex; flex-direction: column; gap: 7px; }
+    .action-btn {
+      width: 100%; padding: 9px 14px;
+      border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; font-family: inherit; text-align: left;
+      display: flex; align-items: center; gap: 8px;
+      transition: background 0.15s;
+    }
+    .action-btn--csv  { background: rgba(19,115,51,0.20); border: 1px solid rgba(52,199,89,0.35); color: #6ee89a; }
+    .action-btn--csv:hover  { background: rgba(19,115,51,0.32); }
+    .action-btn--json { background: rgba(10,102,194,0.20); border: 1px solid rgba(10,102,194,0.40); color: #90c8f0; }
+    .action-btn--json:hover { background: rgba(10,102,194,0.32); }
+    .action-btn--clear { background: rgba(197,34,31,0.15); border: 1px solid rgba(255,90,86,0.30); color: #ff8f8d; }
+    .action-btn--clear:hover { background: rgba(197,34,31,0.28); }
+    .data-empty { font-size: 12px; color: #4d6b87; padding: 8px 0; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-icon"><img src="icon48.png" alt=""></div>
+    <div class="header-text">
+      <div class="header-title">Industry Badge</div>
+      <div class="header-sub">LinkedIn Job Scanner</div>
+    </div>
+    <div class="status-dot" id="status-dot" title="Extension active on LinkedIn"></div>
+  </div>
+
+  <!-- Tab bar -->
+  <div class="tabs">
+    <button class="tab active" data-tab="settings">⚙ Settings</button>
+    <button class="tab" data-tab="data">📊 Saved Data</button>
+  </div>
+
+  <!-- Settings tab -->
+  <div class="panel active" id="panel-settings">
+    <div class="master-row">
+      <span class="master-label">Extension enabled</span>
+      <label class="toggle-wrap">
+        <input type="checkbox" id="toggle-enabled" checked>
+        <span class="toggle-track"></span>
+      </label>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot legend-dot--off"></div> Off</div>
+      <div class="legend-item"><div class="legend-dot legend-dot--target"></div> Target (green)</div>
+      <div class="legend-item"><div class="legend-dot legend-dot--blocked"></div> Blocked (red)</div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label section-label--target">🏭 Industries — click to cycle · each covers its whole sector (hover for details)</span>
+      </div>
+      <div class="tags" id="tag-container"></div>
+      <div class="custom-row">
+        <input class="custom-input" id="custom-input" placeholder="Add industry keyword…" maxlength="60">
+        <button class="custom-add" id="custom-add">+ Add</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <button id="btn-save">Save &amp; Apply</button>
+      <span id="save-status">✓ Saved</span>
+    </div>
+  </div>
+
+  <!-- Data tab -->
+  <div class="panel" id="panel-data">
+    <div class="data-panel">
+      <div class="data-stat">
+        <span class="data-stat-num" id="jobs-count">0</span>
+        <span class="data-stat-label">jobs with Premium insights saved</span>
+      </div>
+      <div id="data-empty" class="data-empty" style="display:none">
+        No data yet. Open a job with Premium insights to start capturing.
+      </div>
+      <div class="btn-row" id="data-actions" style="display:none">
+        <button class="action-btn action-btn--csv" id="btn-csv">⬇ Export CSV</button>
+        <button class="action-btn action-btn--json" id="btn-json">⬇ Export JSON</button>
+        <button class="action-btn action-btn--clear" id="btn-clear">🗑 Clear all saved data</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="sectors.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
