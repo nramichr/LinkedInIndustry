@@ -3,7 +3,7 @@
 
 A Manifest V3 Chrome Extension that extracts a company's **industry** and **size** from LinkedIn job postings and displays a high-visibility glass badge directly beside the job title — so you can scan listings instantly while bulk applying, without scrolling down to "About the company".
 
-This was built using IBM Bob. As a student we were given access to 50 tokens and fortunately I didn't use all of them so I was able to create a add-on that helps when you're applying for jobs on a general bulk manner on LinkedIn.
+This was built using IBM Bob. As a student I was given access to 50 tokens and fortunately I didn't use all of them so I was able to create a add-on that helps when you're applying for jobs on a general bulk manner on LinkedIn.
 These are advanced techniques that I personally haven't learned myself and throughout building this I was able to learn some things.
 
 ---
